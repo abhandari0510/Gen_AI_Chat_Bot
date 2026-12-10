@@ -1,8 +1,42 @@
-
 import { useState, useRef, useEffect } from "react";
 import "./App.css";
 
-const API_URL = "http://localhost:8000";
+import {
+  getWebInstrumentations,
+  initializeFaro
+} from "@grafana/faro-web-sdk";
+
+import { TracingInstrumentation } from "@grafana/faro-web-tracing";
+import { ReplayInstrumentation } from "@grafana/faro-instrumentation-replay";
+
+initializeFaro({
+  url: "https://faro-collector-url",
+
+  app: {
+    name: "Ollama_AI_Assistant",
+    version: "1.0.0",
+    environment: "production"
+  },
+
+  instrumentations: [
+    ...getWebInstrumentations(),
+
+    new TracingInstrumentation(),
+
+    new ReplayInstrumentation({
+      maskAllInputs: false,
+      maskInputOptions: {
+        password: true,
+        email: true
+      },
+      maskTextSelector: ".grafana-mask",
+      blockSelector: '.grafana-block, input[type="hidden"]',
+      ignoreSelector: ".grafana-ignore"
+    })
+  ]
+});
+
+const API_URL = "http://backend-server-ip:8000";
 
 function App() {
   const [model, setModel] = useState("qwen2.5:3b");
@@ -10,6 +44,21 @@ function App() {
   const [prompt, setPrompt] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  // Generate a unique ID for each conversation
+  const createConversationId = () => {
+    if (
+      typeof crypto !== "undefined" &&
+      crypto.randomUUID
+    ) {
+      return crypto.randomUUID();
+    }
+
+    return `conv-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  };
+
+  // Maintain the same ID throughout one conversation
+  const conversationIdRef = useRef(createConversationId());
 
   const controllerRef = useRef(null);
   const messagesEndRef = useRef(null);
@@ -58,22 +107,30 @@ function App() {
     try {
       const response = await fetch(`${API_URL}/api/chat`, {
         method: "POST",
+
         headers: {
           "Content-Type": "application/json"
         },
+
         body: JSON.stringify({
           model,
+          conversation_id: conversationIdRef.current,
           messages: updatedMessages
         }),
+
         signal: controller.signal
       });
 
       if (!response.ok) {
-        throw new Error(`Backend returned HTTP ${response.status}`);
+        throw new Error(
+          `Backend returned HTTP ${response.status}`
+        );
       }
 
       if (!response.body) {
-        throw new Error("Streaming response is not supported.");
+        throw new Error(
+          "Streaming response is not supported."
+        );
       }
 
       const reader = response.body.getReader();
@@ -118,7 +175,9 @@ function App() {
 
         if (done) break;
 
-        buffer += decoder.decode(value, { stream: true });
+        buffer += decoder.decode(value, {
+          stream: true
+        });
 
         const lines = buffer.split("\n");
 
@@ -149,8 +208,11 @@ function App() {
     }
   };
 
+  // Start a fresh conversation
   const clearChat = () => {
     if (loading) return;
+
+    conversationIdRef.current = createConversationId();
 
     setMessages([]);
     setError("");
@@ -160,6 +222,7 @@ function App() {
     <div className="app-container">
 
       <aside className="sidebar">
+
         <div className="brand">
           <span className="brand-icon">✦</span>
           <h2>GenAI Lab</h2>
@@ -183,17 +246,20 @@ function App() {
           <br />
           Version 0.2.0
         </div>
+
       </aside>
 
       <main className="main-content">
 
         <header className="topbar">
+
           <div>
             <h3>AI Workspace</h3>
             <p>Experiment with your locally hosted LLM</p>
           </div>
 
           <div className="model-selector">
+
             <label htmlFor="model">MODEL</label>
 
             <select
@@ -202,21 +268,29 @@ function App() {
               onChange={(e) => setModel(e.target.value)}
               disabled={loading}
             >
-              <option value="qwen2.5:3b">Qwen 2.5 3B</option>
+              <option value="qwen2.5:3b">
+                Qwen 2.5 3B
+              </option>
             </select>
+
           </div>
+
         </header>
 
         <section className="chat-area">
 
           {messages.length === 0 && (
             <div className="welcome">
+
               <div className="welcome-icon">✦</div>
+
               <h1>Your AI workspace.</h1>
+
               <p>
                 Ask questions, explore ideas and experiment
                 with your local language model.
               </p>
+
             </div>
           )}
 
@@ -227,30 +301,41 @@ function App() {
                 key={index}
                 className={`message-row ${message.role}`}
               >
+
                 <div className="avatar">
                   {message.role === "user" ? "U" : "✦"}
                 </div>
 
                 <div className="message-content">
+
                   <strong>
-                    {message.role === "user" ? "You" : "AI Assistant"}
+                    {message.role === "user"
+                      ? "You"
+                      : "AI Assistant"}
                   </strong>
 
                   <p>{message.content}</p>
+
                 </div>
+
               </div>
             ))}
 
             {loading && (
               <div className="message-row assistant">
+
                 <div className="avatar">✦</div>
 
                 <div className="message-content">
+
                   <strong>AI Assistant</strong>
+
                   <p className="loading-text">
                     Generating response...
                   </p>
+
                 </div>
+
               </div>
             )}
 
@@ -266,7 +351,10 @@ function App() {
 
         </section>
 
-        <form className="input-area" onSubmit={sendMessage}>
+        <form
+          className="input-area"
+          onSubmit={sendMessage}
+        >
 
           <textarea
             value={prompt}
@@ -289,6 +377,7 @@ function App() {
             </span>
 
             {loading ? (
+
               <button
                 type="button"
                 className="stop-button"
@@ -296,19 +385,24 @@ function App() {
               >
                 ■ Stop
               </button>
+
             ) : (
+
               <button
                 type="submit"
                 disabled={!prompt.trim()}
               >
                 Send ↑
               </button>
+
             )}
 
           </div>
+
         </form>
 
       </main>
+
     </div>
   );
 }
