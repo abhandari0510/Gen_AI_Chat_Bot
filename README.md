@@ -218,12 +218,10 @@ ollama --version
 Clone the project:
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/genai-observability.git
+git clone https://github.com/abhandari0510/Gen_AI_Chat_Bot.git
 
-cd genai-observability
+cd Gen_AI_Chat_Bot
 ```
-
-Replace `YOUR_USERNAME` with the appropriate GitHub username or repository owner.
 
 ---
 
