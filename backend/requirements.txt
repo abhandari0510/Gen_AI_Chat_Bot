@@ -1,4 +1,31 @@
+
+# ----------------------------------
+# FastAPI backend
+# ----------------------------------
 fastapi
 uvicorn[standard]
-ollama
-python-dotenv
+pydantic
+
+# ----------------------------------
+# Ollama LLM integration
+# ----------------------------------
+ollama==0.6.5
+
+# ----------------------------------
+# OpenLIT GenAI observability
+# ----------------------------------
+openlit==1.45.0
+
+# ----------------------------------
+# OpenTelemetry instrumentation
+# ----------------------------------
+opentelemetry-api==1.41.1
+opentelemetry-sdk==1.41.1
+opentelemetry-distro==0.62b1
+opentelemetry-exporter-otlp==1.41.1
+
+# ----------------------------------
+# FastAPI / ASGI instrumentation
+# ----------------------------------
+opentelemetry-instrumentation-fastapi==0.62b1
+opentelemetry-instrumentation-asgi==0.62b1
